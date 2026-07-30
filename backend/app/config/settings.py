@@ -1,7 +1,7 @@
 """AIFlow Studio Backend Configuration."""
 
-import os
 from pydantic_settings import BaseSettings
+from pydantic import Field
 from functools import lru_cache
 
 
@@ -10,7 +10,7 @@ class Settings(BaseSettings):
     
     # Application
     APP_NAME: str = "AIFlow Studio"
-    APP_VERSION: str = "1.0.0"
+    APP_VERSION: str = "1.0.1"
     DEBUG: bool = False
     PORT: int = 8000
     
@@ -19,7 +19,10 @@ class Settings(BaseSettings):
     
     # Firebase
     FIREBASE_PROJECT_ID: str = ""
-    FIREBASE_CREDENTIALS_PATH: str = ""
+    FIREBASE_CREDENTIAL_PATH: str = Field(
+        default="",
+        description="Path to Firebase service account JSON file"
+    )
     
     # Cloudinary
     CLOUDINARY_CLOUD_NAME: str = ""

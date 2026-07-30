@@ -1,12 +1,7 @@
 """Cloudinary service for file storage management."""
 
-import hashlib
-import hmac
 import logging
-import time
 from typing import Optional
-
-import httpx
 
 from app.config.settings import get_settings
 
@@ -18,7 +13,7 @@ class CloudinaryService:
     
     _instance: Optional['CloudinaryService'] = None
     _initialized: bool = False
-    _connected: bool = False
+    _cloud_name: str = ""
     
     def __new__(cls) -> 'CloudinaryService':
         """Singleton pattern for Cloudinary service."""
@@ -27,87 +22,54 @@ class CloudinaryService:
         return cls._instance
     
     def initialize(self) -> bool:
-        """Initialize Cloudinary connection.
+        """Initialize Cloudinary configuration.
+        
+        Validates that all required credentials are present.
+        Does not make network calls during initialization.
         
         Returns:
-            bool: True if initialization successful, False otherwise.
+            bool: True if configuration loaded successfully, False otherwise.
         """
         if self._initialized:
             return True
         
-        try:
-            settings = get_settings()
-            
-            if not all([
-                settings.CLOUDINARY_CLOUD_NAME,
-                settings.CLOUDINARY_API_KEY,
-                settings.CLOUDINARY_API_SECRET
-            ]):
-                logger.warning("Cloudinary credentials not fully configured.")
-                return False
-            
-            self._initialized = True
-            logger.info("Cloudinary configuration loaded successfully.")
-            return True
-            
-        except Exception as e:
-            logger.error(f"Failed to initialize Cloudinary: {e}")
-            return False
-    
-    async def test_connection(self) -> bool:
-        """Test Cloudinary connection.
+        settings = get_settings()
+        self._cloud_name = settings.CLOUDINARY_CLOUD_NAME
         
-        Returns:
-            bool: True if connection successful, False otherwise.
-        """
-        if not self._initialized:
+        # Check for missing credentials
+        missing = []
+        if not settings.CLOUDINARY_CLOUD_NAME:
+            missing.append("CLOUDINARY_CLOUD_NAME")
+        if not settings.CLOUDINARY_API_KEY:
+            missing.append("CLOUDINARY_API_KEY")
+        if not settings.CLOUDINARY_API_SECRET:
+            missing.append("CLOUDINARY_API_SECRET")
+        
+        if missing:
+            logger.warning(f"[Cloudinary] Missing credentials: {', '.join(missing)} - service disabled")
             return False
         
-        try:
-            settings = get_settings()
-            
-            # Generate signature for authentication test
-            timestamp = str(int(time.time()))
-            params_to_sign = f"timestamp={timestamp}{settings.CLOUDINARY_API_SECRET}"
-            signature = hashlib.sha1(params_to_sign.encode()).hexdigest()
-            
-            # Test with a simple API call
-            async with httpx.AsyncClient() as client:
-                response = await client.get(
-                    f"https://api.cloudinary.com/v1_1/{settings.CLOUDINARY_CLOUD_NAME}/resources/image",
-                    auth=(settings.CLOUDINARY_API_KEY, settings.CLOUDINARY_API_SECRET),
-                    timeout=10.0
-                )
-                
-                self._connected = response.status_code == 200
-                return self._connected
-                
-        except Exception as e:
-            logger.error(f"Cloudinary connection test failed: {e}")
-            self._connected = False
-            return False
+        # All credentials present - configuration is ready
+        self._initialized = True
+        logger.info(f"[Cloudinary] Configuration loaded for cloud: {settings.CLOUDINARY_CLOUD_NAME}")
+        return True
     
     @property
     def is_initialized(self) -> bool:
         """Check if Cloudinary is initialized."""
         return self._initialized
     
-    @property
-    def is_connected(self) -> bool:
-        """Check if Cloudinary is connected."""
-        return self._connected
-    
     def get_status(self) -> dict:
         """Get Cloudinary connection status.
         
         Returns:
-            dict: Status information including connection state.
+            dict: Status information including configuration state.
         """
-        settings = get_settings()
         return {
-            "service": "Cloudinary",
-            "status": "connected" if self._connected else "disconnected",
-            "cloud_name": settings.CLOUDINARY_CLOUD_NAME or "Not configured"
+            "service": "cloudinary",
+            "status": "ready" if self._initialized else "unavailable",
+            "cloud_name": self._cloud_name or None,
+            "is_configured": self._initialized
         }
 
 

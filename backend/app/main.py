@@ -7,42 +7,74 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config.settings import get_settings
+from app.config.validator import validate_environment
 from app.core.firebase import firebase_service
 from app.core.cloudinary_service import cloudinary_service
 from app.api.health import router as health_router
 
-# Configure logging
+# Configure logging with clean format
 logging.basicConfig(
     level=logging.INFO,
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+    format="%(asctime)s [%(levelname)s] %(message)s",
+    datefmt="%H:%M:%S"
 )
 logger = logging.getLogger(__name__)
+
+
+def print_startup_banner(settings, firebase_status: str, cloudinary_status: str) -> None:
+    """Print formatted startup banner with service status."""
+    banner = f"""
+{'=' * 60}
+  AIFlow Studio
+  Version: {settings.APP_VERSION}
+{'=' * 60}
+  
+  Services:
+    Firebase:    {firebase_status}
+    Cloudinary:  {cloudinary_status}
+  
+  Server:
+    Host:        0.0.0.0
+    Port:        {settings.PORT}
+    URL:         http://localhost:{settings.PORT}
+    API Docs:    http://localhost:{settings.PORT}/docs
+  
+{'=' * 60}
+"""
+    print(banner)
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan events."""
-    # Startup
-    logger.info("Starting AIFlow Studio Backend...")
+    settings = get_settings()
+    
+    # Validate environment
+    validation = validate_environment()
+    
+    # Log warnings if any
+    if validation["warnings"]:
+        logger.warning("=" * 50)
+        logger.warning("ENVIRONMENT WARNINGS:")
+        for warning in validation["warnings"]:
+            logger.warning(f"  ⚠  {warning}")
+        logger.warning("=" * 50)
     
     # Initialize Firebase
-    firebase_initialized = firebase_service.initialize()
-    if firebase_initialized:
-        logger.info("Firebase: Connected")
-    else:
-        logger.warning("Firebase: Not connected")
+    firebase_ok = firebase_service.initialize()
+    firebase_status = "✓ ready" if firebase_ok else "✗ unavailable"
     
     # Initialize Cloudinary
-    cloudinary_initialized = cloudinary_service.initialize()
-    if cloudinary_initialized:
-        logger.info("Cloudinary: Configuration loaded")
-    else:
-        logger.warning("Cloudinary: Not configured")
+    cloudinary_ok = cloudinary_service.initialize()
+    cloudinary_status = "✓ ready" if cloudinary_ok else "✗ unavailable"
+    
+    # Print startup banner
+    print_startup_banner(settings, firebase_status, cloudinary_status)
     
     yield
     
     # Shutdown
-    logger.info("Shutting down AIFlow Studio Backend...")
+    logger.info("Shutting down AIFlow Studio...")
 
 
 def create_app() -> FastAPI:
