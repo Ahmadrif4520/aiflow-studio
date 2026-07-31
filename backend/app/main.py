@@ -12,7 +12,10 @@ from app.core.firebase import firebase_service
 from app.core.cloudinary_service import cloudinary_service
 from app.api.health import router as health_router
 from app.api.auth import router as auth_router
+from app.api.projects import router as projects_router
 from app.middleware.auth import AuthMiddleware
+from app.middleware.project import ProjectMiddleware
+
 
 # Configure logging with clean format
 logging.basicConfig(
@@ -105,10 +108,14 @@ def create_app() -> FastAPI:
 	
     # Authentication middleware
     app.add_middleware(AuthMiddleware)
+
+    # Project middleware
+    app.add_middleware(ProjectMiddleware)
     
     # Include routers
     app.include_router(health_router, prefix="/api", tags=["Health"])
-    app.include_router(auth_router)    
+    app.include_router(auth_router)
+    app.include_router(projects_router)    
     return app
 
 
