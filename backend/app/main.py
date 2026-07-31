@@ -11,6 +11,7 @@ from app.config.validator import validate_environment
 from app.core.firebase import firebase_service
 from app.core.cloudinary_service import cloudinary_service
 from app.api.health import router as health_router
+from app.api.auth import router as auth_router
 from app.middleware.auth import AuthMiddleware
 
 # Configure logging with clean format
@@ -107,7 +108,7 @@ def create_app() -> FastAPI:
     
     # Include routers
     app.include_router(health_router, prefix="/api", tags=["Health"])
-    
+    app.include_router(auth_router)    
     return app
 
 
