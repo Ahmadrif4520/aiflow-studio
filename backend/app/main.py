@@ -13,8 +13,10 @@ from app.core.cloudinary_service import cloudinary_service
 from app.api.health import router as health_router
 from app.api.auth import router as auth_router
 from app.api.projects import router as projects_router
+from app.api.workflows import router as workflows_router
 from app.middleware.auth import AuthMiddleware
 from app.middleware.project import ProjectMiddleware
+from app.middleware.workflow import WorkflowMiddleware
 
 
 # Configure logging with clean format
@@ -111,11 +113,13 @@ def create_app() -> FastAPI:
 
     # Project middleware
     app.add_middleware(ProjectMiddleware)
+    app.add_middleware(WorkflowMiddleware)
     
     # Include routers
     app.include_router(health_router, prefix="/api", tags=["Health"])
     app.include_router(auth_router)
-    app.include_router(projects_router)    
+    app.include_router(projects_router)
+    app.include_router(workflows_router)    
     return app
 
 
