@@ -16,6 +16,7 @@ from app.api.projects import router as projects_router
 from app.api.workflows import router as workflows_router
 from app.api.nodes import router as nodes_router
 from app.api.edges import router as edges_router
+from app.api.executions import router as executions_router
 from app.middleware.auth import AuthMiddleware
 from app.middleware.project import ProjectMiddleware
 from app.middleware.workflow import WorkflowMiddleware
@@ -132,7 +133,8 @@ def create_app() -> FastAPI:
     app.include_router(projects_router)
     app.include_router(workflows_router) 
     app.include_router(nodes_router) 
-    app.include_router(edges_router)  
+    app.include_router(edges_router)
+    app.include_router(executions_router)  
     return app
 
 
