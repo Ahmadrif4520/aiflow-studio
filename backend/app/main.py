@@ -14,9 +14,11 @@ from app.api.health import router as health_router
 from app.api.auth import router as auth_router
 from app.api.projects import router as projects_router
 from app.api.workflows import router as workflows_router
+from app.api.nodes import router as nodes_router
 from app.middleware.auth import AuthMiddleware
 from app.middleware.project import ProjectMiddleware
 from app.middleware.workflow import WorkflowMiddleware
+from app.middleware.node import NodeMiddleware
 
 
 # Configure logging with clean format
@@ -113,13 +115,19 @@ def create_app() -> FastAPI:
 
     # Project middleware
     app.add_middleware(ProjectMiddleware)
+    
+    # Workflow context
     app.add_middleware(WorkflowMiddleware)
+
+    # Node context
+    app.add_middleware(NodeMiddleware)
     
     # Include routers
     app.include_router(health_router, prefix="/api", tags=["Health"])
     app.include_router(auth_router)
     app.include_router(projects_router)
-    app.include_router(workflows_router)    
+    app.include_router(workflows_router) 
+    app.include_router(nodes_router)   
     return app
 
 
