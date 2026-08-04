@@ -15,11 +15,12 @@ from app.api.auth import router as auth_router
 from app.api.projects import router as projects_router
 from app.api.workflows import router as workflows_router
 from app.api.nodes import router as nodes_router
+from app.api.edges import router as edges_router
 from app.middleware.auth import AuthMiddleware
 from app.middleware.project import ProjectMiddleware
 from app.middleware.workflow import WorkflowMiddleware
 from app.middleware.node import NodeMiddleware
-
+from app.middleware.edge import EdgeMiddleware
 
 # Configure logging with clean format
 logging.basicConfig(
@@ -121,13 +122,17 @@ def create_app() -> FastAPI:
 
     # Node context
     app.add_middleware(NodeMiddleware)
+
+    # Edge Management
+    app.add_middleware(EdgeMiddleware)
     
     # Include routers
     app.include_router(health_router, prefix="/api", tags=["Health"])
     app.include_router(auth_router)
     app.include_router(projects_router)
     app.include_router(workflows_router) 
-    app.include_router(nodes_router)   
+    app.include_router(nodes_router) 
+    app.include_router(edges_router)  
     return app
 
 
